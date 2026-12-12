@@ -299,6 +299,7 @@
     var name = [order.firstName, order.lastName].filter(Boolean).join(" ") || "не указан";
     var text = [
       "Новый заказ 3D",
+      "Версия: " + APP_VERSION,
       "Номер: " + order.id,
       "Имя: " + clip(name, 60),
       "Цвет: " + order.colorName + " · " + order.colorHex,
@@ -521,6 +522,15 @@
     text-align: center;
   }
 
+  .version-badge {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding-top: 14px;
+    user-select: none;
+  }
+
   .dm-reopen {
     background: none;
     border: none;
@@ -677,6 +687,8 @@
         <button class="again-btn" id="againBtn" type="button">Создать ещё один заказ</button>
       </div>
     </div>
+
+    <div class="version-badge" id="versionBadge">Версия v1.2.0</div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -697,6 +709,9 @@
      Без этого кнопка «Отправить заказ в личку» не сработает.
      Пример: "shop_owner" -> https://t.me/shop_owner */
   var OWNER_USERNAME = "legomocin";
+
+  /* ---- версия страницы: обновляется при каждой правке ---- */
+  var APP_VERSION = "v1.2.0";
 
   function haptic(type) {
     try {
@@ -750,9 +765,12 @@
   var dmBtn = document.getElementById("dmBtn");
   var dmNote = document.getElementById("dmNote");
   var dmReopen = document.getElementById("dmReopen");
+  var versionBadge = document.getElementById("versionBadge");
   var toast = document.getElementById("toast");
   var orderIdEl = document.getElementById("orderId");
   var summaryEl = document.getElementById("summary");
+
+  if (versionBadge) versionBadge.textContent = "Версия " + APP_VERSION;
 
   /* ---------- prefill from Telegram (user's account) ---------- */
   try {
