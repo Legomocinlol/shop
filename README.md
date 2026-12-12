@@ -28,7 +28,7 @@ localStorage браузера клиента. Внешних серверов и
 Telegram username (без `@`), например:
 
 ```js
-var OWNER_USERNAME = "shop_owner";
+var OWNER_USERNAME = "legomocin";
 ```
 
 После этого в форме кнопка «Отправить заказ в личку» будет открывать ваш
