@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0b1220"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="description" content="Заказ 3D — форма заявки в Telegram Mini App"/>
+<title>Заказ 3D · Telegram Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: rgba(255, 255, 255, 0.045);
+    --card-border: rgba(255, 255, 255, 0.09);
+    --text: #eef2fb;
+    --muted: #8b96b0;
+    --soft: rgba(255, 255, 255, 0.055);
+    --soft-border: rgba(255, 255, 255, 0.10);
+    --btn: #4f7cff;
+    --btn-text: #ffffff;
+    --accent: #22d3ee;
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.12);
+    --success: #34d399;
+    --success-soft: rgba(52, 211, 153, 0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 28px 16px calc(28px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(1100px 700px at 12% -12%, #1b2a55 0%, transparent 58%),
+      radial-gradient(900px 650px at 112% 108%, #14324a 0%, transparent 55%),
+      radial-gradient(700px 500px at 85% -10%, #2b1e4d 0%, transparent 50%),
+      linear-gradient(180deg, #0b1220 0%, #0d1526 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  /* ---------- header ---------- */
+  .header { text-align: center; margin-bottom: 22px; }
+
+  .logo {
+    width: 64px; height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 18px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, rgba(79, 124, 255, 0.28), rgba(34, 211, 238, 0.18));
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 40px -12px rgba(79, 124, 255, 0.55);
+    color: #c9d6ff;
+  }
+  .logo svg { width: 34px; height: 34px; }
+
+  .header h1 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .header p {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  /* ---------- card ---------- */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 26px;
+    padding: 22px 20px;
+    box-shadow: 0 24px 70px -30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  fieldset { border: none; }
+
+  .group { margin-bottom: 20px; }
+  .group:last-of-type { margin-bottom: 0; }
+
+  .label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  label, legend {
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    color: #c3cbe0;
+  }
+
+  .opt {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+
+  .required {
+    color: #fbbf24;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .input, .textarea, .custom-color-input {
+    width: 100%;
+    background: var(--soft);
+    border: 1px solid var(--soft-border);
+    border-radius: 14px;
+    padding: 13px 15px;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.45;
+    outline: none;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+
+  .input::placeholder, .textarea::placeholder { color: #5d6880; }
+
+  .input:focus, .textarea:focus {
+    border-color: rgba(79, 124, 255, 0.75);
+    box-shadow: 0 0 0 4px rgba(79, 124, 255, 0.18);
+    background: rgba(255, 255, 255, 0.075);
+  }
+
+  .textarea {
+    resize: vertical;
+    min-height: 108px;
+    max-height: 220px;
+  }
+
+  .textarea.notes { min-height: 84px; resize: vertical; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .counter {
+    text-align: right;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .error {
+    display: none;
+    margin-top: 7px;
+    font-size: 12.5px;
+    color: var(--danger);
+  }
+  .error.show { display: block; }
+  .invalid .input, .invalid .textarea {
+    border-color: rgba(248, 113, 113, 0.7);
+    box-shadow: 0 0 0 4px var(--danger-soft);
+  }
+
+  /* ---------- color picker ---------- */
+  .color-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .swatch {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.25);
+  }
+  .swatch:hover { transform: scale(1.12); }
+  .swatch:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .swatch.selected {
+    border-color: #fff;
+    box-shadow: 0 0 0 4px rgba(79, 124, 255, 0.35), inset 0 -4px 8px rgba(0, 0, 0, 0.25);
+    transform: scale(1.08);
+  }
+  .swatch.selected::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 14px; height: 7px;
+    border-left: 2.5px solid #1c2431;
+    border-bottom: 2.5px solid #1c2431;
+    transform: rotate(-45deg) translateY(-1px);
+    filter: drop-shadow(0 0 2px rgba(255,255,255,0.35));
+  }
+
+  /* dark swatches need a light check */
+  .swatch[data-dark="true"].selected::after {
+    border-color: #fff;
+    filter: drop-shadow(0 0 2px rgba(0,0,0,0.5));
+  }
+
+  .custom-color {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--soft);
+    border: 1px solid var(--soft-border);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .custom-color:hover { border-color: rgba(79, 124, 255, 0.55); }
+  .custom-color.selected {
+    border-color: rgba(79, 124, 255, 0.85);
+    box-shadow: 0 0 0 4px rgba(79, 124, 255, 0.16);
+  }
+
+  .custom-swatch-inner {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: conic-gradient(#f87171, #facc15, #4ade80, #22d3ee, #a78bfa, #f87171);
+    display: grid; place-items: center;
+    flex: 0 0 auto;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.2);
+    overflow: hidden;
+    position: relative;
+  }
+  .custom-swatch-inner::after {
+    content: "";
+    position: absolute; inset: 9px;
+    border-radius: 50%;
+    background: var(--custom, #4f7cff);
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+  }
+
+  .custom-color input[type="color"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px; height: 1px;
+    border: none;
+    padding: 0;
+  }
+
+  .custom-text { min-width: 0; }
+  .custom-title { font-size: 14px; font-weight: 650; }
+  .custom-hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .color-selected-line {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: #a9b4cf;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 18px;
+  }
+  .dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    flex: 0 0 auto;
+  }
+
+  /* ---------- submit ---------- */
+  .submit-btn {
+    width: 100%;
+    margin-top: 6px;
+    min-height: 56px;
+    border: none;
+    border-radius: 16px;
+    background: var(--btn);
+    color: var(--btn-text);
+    font: inherit;
+    font-size: 16.5px;
+    font-weight: 750;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 14px 34px -12px rgba(79, 124, 255, 0.7);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  }
+  .submit-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .submit-btn:active { transform: translateY(0) scale(0.98); }
+  .submit-btn:disabled { opacity: 0.65; cursor: wait; transform: none; }
+
+  .spinner {
+    width: 19px; height: 19px;
+    border: 2.5px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    display: none;
+    animation: spin 0.8s linear infinite;
+  }
+  .submit-btn.loading .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .fineprint {
+    margin-top: 14px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .orders-count {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    display: none;
+  }
+  .orders-count.show { display: block; }
+
+  /* ---------- success view ---------- */
+  .success {
+    display: none;
+    text-align: center;
+  }
+  .success.show { display: block; animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .check-wrap {
+    width: 84px; height: 84px;
+    margin: 6px auto 16px;
+    border-radius: 50%;
+    background: var(--success-soft);
+    display: grid; place-items: center;
+    position: relative;
+  }
+  .check-wrap svg { width: 46px; height: 46px; }
+  .check-wrap .circle {
+    stroke-dasharray: 166;
+    stroke-dashoffset: 166;
+    animation: draw 0.6s 0.1s ease forwards;
+  }
+  .check-wrap .tick {
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    animation: draw 0.35s 0.55s ease forwards;
+  }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  .success h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .success .subtitle { margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+  .order-id {
+    display: inline-block;
+    margin: 14px auto 4px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    color: #7fdcef;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .summary {
+    margin-top: 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--soft-border);
+    border-radius: 16px;
+    padding: 4px 16px;
+    text-align: left;
+  }
+  .summary-row {
+    display: grid;
+    grid-template-columns: 108px 1fr;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .k { font-size: 12px; color: var(--muted); padding-top: 2px; }
+  .summary-row .v { font-size: 13.5px; line-height: 1.5; word-break: break-word; }
+
+  .color-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .color-chip .dot { width: 18px; height: 18px; }
+
+  .again-btn {
+    margin-top: 18px;
+    width: 100%;
+    min-height: 50px;
+    border-radius: 14px;
+    border: 1px solid var(--soft-border);
+    background: var(--soft);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .again-btn:hover { background: rgba(255, 255, 255, 0.09); }
+  .again-btn:active { transform: scale(0.98); }
+
+  /* ---------- toast ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(26px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #1c2433;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #eef2fb;
+    padding: 12px 18px;
+    border-radius: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 50;
+    max-width: calc(100vw - 40px);
+    text-align: center;
+    box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.6);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- view switching ---------- */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  @media (max-width: 380px) {
+    .two-col { grid-template-columns: 1fr; }
+    .color-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M12 2.6l8.5 4.7v9.4L12 21.4l-8.5-4.7V7.3L12 2.6z"/>
+          <path d="M3.5 7.3L12 12l8.5-4.7"/>
+          <path d="M12 12v9.4"/>
+        </svg>
+      </div>
+      <h1>Заказ 3D</h1>
+      <p>Опишите, что нужно напечатать — мы сохраним заявку на этом устройстве.</p>
+    </header>
+
+    <!-- ===================== FORM VIEW ===================== -->
+    <div class="view active" id="formView">
+      <form class="card" id="orderForm" novalidate>
+        <fieldset class="group">
+          <div class="label-row">
+            <legend>Имя и фамилия</legend>
+            <span class="opt">необязательно</span>
+          </div>
+          <div class="two-col">
+            <input class="input" type="text" id="firstName" name="firstName"
+                   placeholder="Имя" autocomplete="given-name" maxlength="60"/>
+            <input class="input" type="text" id="lastName" name="lastName"
+                   placeholder="Фамилия" autocomplete="family-name" maxlength="60"/>
+          </div>
+        </fieldset>
+
+        <fieldset class="group" id="descGroup">
+          <div class="label-row">
+            <legend>Описание заказа 3D</legend>
+            <span class="required">обязательно</span>
+          </div>
+          <textarea class="textarea" id="description" name="description"
+                    placeholder="Что нужно напечатать? Модель, размеры, количество, особенности…"
+                    maxlength="500" rows="4" required></textarea>
+          <div class="counter"><span id="descCount">0</span> / 500</div>
+          <div class="error" id="descError">Добавьте описание заказа (минимум 5 символов).</div>
+        </fieldset>
+
+        <fieldset class="group" id="colorGroup">
+          <div class="label-row">
+            <legend>Желательный цвет</legend>
+            <span class="required">обязательно</span>
+          </div>
+          <div class="color-grid" id="colorGrid" role="radiogroup" aria-label="Цвет заказа"></div>
+          <label class="custom-color" id="customColorLabel" for="customColor">
+            <span class="custom-swatch-inner" id="customSwatchInner"></span>
+            <span class="custom-text">
+              <span class="custom-title">Свой цвет</span>
+              <span class="custom-hint" id="customHint">нажмите, чтобы выбрать оттенок</span>
+            </span>
+            <input type="color" id="customColor" value="#4f7cff" aria-label="Свой цвет"/>
+          </label>
+          <div class="color-selected-line" id="colorSelectedLine"><span class="dot" id="colorDot" style="display:none"></span><span id="colorSelectedText">Цвет пока не выбран</span></div>
+          <div class="error" id="colorError">Выберите цвет заказа.</div>
+        </fieldset>
+
+        <fieldset class="group">
+          <div class="label-row">
+            <legend>Примечания</legend>
+            <span class="opt">необязательно</span>
+          </div>
+          <textarea class="textarea notes" id="notes" name="notes"
+                    placeholder="Особые пожелания, сроки, вопросы к мастеру…"
+                    maxlength="500" rows="3"></textarea>
+          <div class="counter"><span id="notesCount">0</span> / 500</div>
+        </fieldset>
+
+        <button class="submit-btn" type="submit" id="submitBtn">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-text">Оформить заказ</span>
+        </button>
+        <p class="fineprint">Данные не отправляются на сервер — заказ сохраняется только на этом устройстве.</p>
+        <p class="orders-count" id="ordersCount"></p>
+      </form>
+    </div>
+
+    <!-- ===================== SUCCESS VIEW ===================== -->
+    <div class="view" id="successView">
+      <div class="card success">
+        <div class="check-wrap" aria-hidden="true">
+          <svg viewBox="0 0 52 52" fill="none">
+            <circle class="circle" cx="26" cy="26" r="24" stroke="#34d399" stroke-width="2.5" opacity="0.5"/>
+            <path class="tick" d="M15 27l7.5 7.5L37 19" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h2>Заказ оформлен</h2>
+        <p class="subtitle">Заявка сохранена на этом устройстве.<br/>При необходимости её можно скопировать в работу.</p>
+        <div class="order-id" id="orderId">3D-0000</div>
+
+        <div class="summary" id="summary"></div>
+
+        <button class="again-btn" id="againBtn" type="button">Создать ещё один заказ</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Telegram WebApp (optional, guarded) ---------- */
+  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    try { tg.ready(); } catch (e) {}
+    try { tg.expand(); } catch (e) {}
+  }
+
+  function haptic(type) {
+    try {
+      if (tg && tg.HapticFeedback) {
+        if (type === "success" && tg.HapticFeedback.notificationOccurred) tg.HapticFeedback.notificationOccurred("success");
+        else if (tg.HapticFeedback.impactOccurred) tg.HapticFeedback.impactOccurred("light");
+      }
+    } catch (e) {}
+  }
+
+  /* ---------- Telegram theme (optional) ---------- */
+  try {
+    var t = tg && tg.themeParams;
+    if (t) {
+      var root = document.documentElement.style;
+      if (t.bg_color) root.setProperty("--bg", t.bg_color);
+      if (t.text_color) root.setProperty("--text", t.text_color);
+      if (t.button_color) root.setProperty("--btn", t.button_color);
+      if (t.button_text_color) root.setProperty("--btn-text", t.button_text_color);
+      if (t.secondary_bg_color) {
+        root.setProperty("--soft", t.secondary_bg_color);
+      }
+      if (t.hint_color) root.setProperty("--muted", t.hint_color);
+    }
+  } catch (e) {}
+
+  /* ---------- elements ---------- */
+  var form = document.getElementById("orderForm");
+  var formView = document.getElementById("formView");
+  var successView = document.getElementById("successView");
+  var submitBtn = document.getElementById("submitBtn");
+  var firstName = document.getElementById("firstName");
+  var lastName = document.getElementById("lastName");
+  var description = document.getElementById("description");
+  var descCount = document.getElementById("descCount");
+  var descGroup = document.getElementById("descGroup");
+  var descError = document.getElementById("descError");
+  var notes = document.getElementById("notes");
+  var notesCount = document.getElementById("notesCount");
+  var colorGrid = document.getElementById("colorGrid");
+  var colorGroup = document.getElementById("colorGroup");
+  var colorError = document.getElementById("colorError");
+  var customColor = document.getElementById("customColor");
+  var customColorLabel = document.getElementById("customColorLabel");
+  var customSwatchInner = document.getElementById("customSwatchInner");
+  var customHint = document.getElementById("customHint");
+  var colorDot = document.getElementById("colorDot");
+  var colorSelectedText = document.getElementById("colorSelectedText");
+  var ordersCount = document.getElementById("ordersCount");
+  var againBtn = document.getElementById("againBtn");
+  var toast = document.getElementById("toast");
+  var orderIdEl = document.getElementById("orderId");
+  var summaryEl = document.getElementById("summary");
+
+  /* ---------- prefill from Telegram (user's account) ---------- */
+  try {
+    var user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (user) {
+      if (user.first_name && !firstName.value) {
+        firstName.value = user.first_name;
+        firstName.placeholder = "Имя";
+      }
+      if (user.last_name && !lastName.value) lastName.value = user.last_name;
+    }
+  } catch (e) {}
+
+  /* ---------- color palette ---------- */
+  var COLORS = [
+    { name: "Белый",      hex: "#f5f5f5" },
+    { name: "Серый",      hex: "#9ca3af" },
+    { name: "Чёрный",     hex: "#1c1f26", dark: true },
+    { name: "Красный",    hex: "#ef4444" },
+    { name: "Оранжевый",  hex: "#f97316" },
+    { name: "Жёлтый",     hex: "#facc15" },
+    { name: "Зелёный",    hex: "#22c55e" },
+    { name: "Бирюзовый",  hex: "#14b8a6" },
+    { name: "Синий",      hex: "#3b82f6" },
+    { name: "Фиолетовый", hex: "#a855f7" },
+    { name: "Розовый",    hex: "#ec4899" },
+    { name: "Золотой",    hex: "#f2c94c", dark: true }
+  ];
+
+  var selectedColor = null; // { name, hex, isCustom }
+
+  COLORS.forEach(function (c) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "swatch";
+    btn.style.background = c.hex;
+    if (c.dark) btn.dataset.dark = "true";
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-checked", "false");
+    btn.setAttribute("aria-label", c.name);
+    btn.title = c.name;
+    btn.dataset.hex = c.hex;
+    btn.dataset.name = c.name;
+    btn.addEventListener("click", function () {
+      selectSwatch(btn);
+    });
+    colorGrid.appendChild(btn);
+  });
+
+  function selectSwatch(btn) {
+    var swatches = colorGrid.querySelectorAll(".swatch");
+    for (var i = 0; i < swatches.length; i++) {
+      swatches[i].classList.remove("selected");
+      swatches[i].setAttribute("aria-checked", "false");
+    }
+    btn.classList.add("selected");
+    btn.setAttribute("aria-checked", "true");
+    customColorLabel.classList.remove("selected");
+    selectedColor = { name: btn.dataset.name, hex: btn.dataset.hex, isCustom: false };
+    renderSelectedColor();
+    clearColorError();
+    haptic();
+  }
+
+  function selectCustom() {
+    var swatches = colorGrid.querySelectorAll(".swatch");
+    for (var i = 0; i < swatches.length; i++) {
+      swatches[i].classList.remove("selected");
+      swatches[i].setAttribute("aria-checked", "false");
+    }
+    customColorLabel.classList.add("selected");
+    selectedColor = { name: "Свой цвет", hex: customColor.value.toUpperCase(), isCustom: true };
+    customHint.textContent = "выбрано: " + customColor.value.toUpperCase();
+    customSwatchInner.style.setProperty("--custom", customColor.value);
+    renderSelectedColor();
+    clearColorError();
+    haptic();
+  }
+
+  customColor.addEventListener("input", selectCustom);
+  customColor.addEventListener("change", selectCustom);
+
+  function renderSelectedColor() {
+    if (!selectedColor) {
+      colorDot.style.display = "none";
+      colorSelectedText.textContent = "Цвет пока не выбран";
+      return;
+    }
+    colorDot.style.display = "inline-block";
+    colorDot.style.background = selectedColor.hex;
+    colorSelectedText.textContent = selectedColor.name + " · " + selectedColor.hex;
+  }
+
+  function clearColorError() {
+    colorError.classList.remove("show");
+    colorGroup.classList.remove("invalid");
+  }
+
+  /* ---------- counters ---------- */
+  function onDescInput() {
+    descCount.textContent = String(description.value.length);
+    if (description.value.trim().length >= 5) {
+      descError.classList.remove("show");
+      descGroup.classList.remove("invalid");
+    }
+  }
+  function onNotesInput() {
+    notesCount.textContent = String(notes.value.length);
+  }
+  description.addEventListener("input", onDescInput);
+  notes.addEventListener("input", onNotesInput);
+  onDescInput();
+  onNotesInput();
+
+  /* ---------- localStorage ---------- */
+  function getOrders() {
+    try { return JSON.parse(localStorage.getItem("shop_orders") || "[]"); }
+    catch (e) { return []; }
+  }
+  function saveOrder(order) {
+    var orders = getOrders();
+    orders.push(order);
+    try { localStorage.setItem("shop_orders", JSON.stringify(orders)); } catch (e) {}
+  }
+  function refreshOrdersCount() {
+    var n = getOrders().length;
+    if (n > 0) {
+      ordersCount.textContent = "В этом браузере сохранено заказов: " + n + ". Данные можно удалить в настройках браузера.";
+      ordersCount.classList.add("show");
+    } else {
+      ordersCount.classList.remove("show");
+    }
+  }
+  refreshOrdersCount();
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
+  }
+
+  /* ---------- submit ---------- */
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (submitBtn.disabled) return;
+
+    var desc = description.value.trim();
+    var notesVal = notes.value.trim();
+    var first = firstName.value.trim();
+    var last = lastName.value.trim();
+
+    var valid = true;
+
+    if (desc.length < 5) {
+      descError.classList.add("show");
+      descGroup.classList.add("invalid");
+      valid = false;
+    } else {
+      descError.classList.remove("show");
+      descGroup.classList.remove("invalid");
+    }
+
+    if (!selectedColor) {
+      colorError.classList.add("show");
+      colorGroup.classList.add("invalid");
+      valid = false;
+    } else {
+      clearColorError();
+    }
+
+    if (!valid) {
+      haptic();
+      var bad = document.querySelector(".invalid");
+      if (bad) bad.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    haptic();
+    submitBtn.disabled = true;
+    submitBtn.classList.add("loading");
+    submitBtn.querySelector(".btn-text").textContent = "Отправляем…";
+
+    setTimeout(function () {
+      var order = {
+        id: "3D-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
+        firstName: first,
+        lastName: last,
+        description: desc,
+        colorName: selectedColor.name,
+        colorHex: selectedColor.hex,
+        colorCustom: selectedColor.isCustom,
+        notes: notesVal,
+        createdAt: new Date().toISOString()
+      };
+      saveOrder(order);
+      refreshOrdersCount();
+      renderSuccess(order);
+      showView("success");
+      haptic("success");
+
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("loading");
+      submitBtn.querySelector(".btn-text").textContent = "Оформить заказ";
+    }, 620);
+  });
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function renderSuccess(order) {
+    orderIdEl.textContent = order.id;
+    var nameHtml = (order.firstName || order.lastName)
+      ? esc([order.firstName, order.lastName].filter(Boolean).join(" "))
+      : "не указан";
+    var notesHtml = order.notes ? esc(order.notes) : "не указаны";
+
+    summaryEl.innerHTML =
+      summaryRow("Имя", nameHtml) +
+      summaryRow("Цвет", '<span class="color-chip"><span class="dot" style="background:' + esc(order.colorHex) + '"></span>' + esc(order.colorName) + " · " + esc(order.colorHex) + "</span>") +
+      summaryRow("Описание", esc(order.description)) +
+      summaryRow("Примечания", notesHtml);
+  }
+
+  function summaryRow(k, vHtml) {
+    return '<div class="summary-row"><div class="k">' + esc(k) + '</div><div class="v">' + vHtml + "</div></div>";
+  }
+
+  /* ---------- views ---------- */
+  function showView(which) {
+    if (which === "success") {
+      formView.classList.remove("active");
+      successView.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      successView.classList.remove("active");
+      formView.classList.add("active");
+      resetForm();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function resetForm() {
+    form.reset();
+    selectedColor = null;
+    var swatches = colorGrid.querySelectorAll(".swatch");
+    for (var i = 0; i < swatches.length; i++) {
+      swatches[i].classList.remove("selected");
+      swatches[i].setAttribute("aria-checked", "false");
+    }
+    customColorLabel.classList.remove("selected");
+    customSwatchInner.style.setProperty("--custom", "#4f7cff");
+    customHint.textContent = "нажмите, чтобы выбрать оттенок";
+    renderSelectedColor();
+    descError.classList.remove("show");
+    colorError.classList.remove("show");
+    descGroup.classList.remove("invalid");
+    colorGroup.classList.remove("invalid");
+    onDescInput();
+    onNotesInput();
+    /* keep Telegram-prefilled name if present */
+    var tgUser = null;
+    try { tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user; } catch (e) {}
+    if (tgUser) {
+      if (tgUser.first_name && !firstName.value) firstName.value = tgUser.first_name;
+      if (tgUser.last_name && !lastName.value) lastName.value = tgUser.last_name;
+    }
+  }
+
+  againBtn.addEventListener("click", function () {
+    showView("form");
+    haptic();
+  });
+
+  /* ---------- misc ---------- */
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && tg) {
+      try { tg.expand(); } catch (e) {}
+    }
+  });
+})();
+</script>
+</body>
+</html>
