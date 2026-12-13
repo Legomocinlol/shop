@@ -34,6 +34,7 @@
   body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     color: var(--text);
+    min-height: 100vh;
     min-height: 100dvh;
     display: flex;
     align-items: flex-start;
@@ -98,19 +99,25 @@
   .group { margin-bottom: 20px; }
   .group:last-of-type { margin-bottom: 0; }
 
-  .label-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
+  .group legend {
+    display: block;
     margin-bottom: 8px;
-  }
-
-  label, legend {
     font-size: 13px;
     font-weight: 650;
     letter-spacing: 0.02em;
     color: #c3cbe0;
+  }
+
+  legend {
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+
+  legend .opt, legend .required {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
   }
 
   .opt {
@@ -566,10 +573,7 @@
     <div class="view active" id="formView">
       <form class="card" id="orderForm" novalidate>
         <fieldset class="group">
-          <div class="label-row">
-            <legend>Имя и фамилия</legend>
-            <span class="opt">необязательно</span>
-          </div>
+          <legend>Имя и фамилия <span class="opt">· необязательно</span></legend>
           <div class="two-col">
             <input class="input" type="text" id="firstName" name="firstName"
                    placeholder="Имя" autocomplete="given-name" maxlength="60"/>
@@ -579,10 +583,7 @@
         </fieldset>
 
         <fieldset class="group" id="descGroup">
-          <div class="label-row">
-            <legend>Описание заказа 3D</legend>
-            <span class="required">обязательно</span>
-          </div>
+          <legend>Описание заказа 3D <span class="required">· обязательно</span></legend>
           <textarea class="textarea" id="description" name="description"
                     placeholder="Что нужно напечатать? Модель, размеры, количество, особенности…"
                     maxlength="500" rows="4" required></textarea>
@@ -591,10 +592,7 @@
         </fieldset>
 
         <fieldset class="group" id="colorGroup">
-          <div class="label-row">
-            <legend>Желательный цвет</legend>
-            <span class="required">обязательно</span>
-          </div>
+          <legend>Желательный цвет <span class="required">· обязательно</span></legend>
           <div class="color-grid" id="colorGrid" role="radiogroup" aria-label="Цвет заказа"></div>
           <label class="custom-color" id="customColorLabel" for="customColor">
             <span class="custom-swatch-inner" id="customSwatchInner"></span>
@@ -609,10 +607,7 @@
         </fieldset>
 
         <fieldset class="group">
-          <div class="label-row">
-            <legend>Примечания</legend>
-            <span class="opt">необязательно</span>
-          </div>
+          <legend>Примечания <span class="opt">· необязательно</span></legend>
           <textarea class="textarea notes" id="notes" name="notes"
                     placeholder="Особые пожелания, сроки, вопросы к мастеру…"
                     maxlength="500" rows="3"></textarea>
@@ -655,7 +650,7 @@
       </div>
     </div>
 
-    <div class="version-badge" id="versionBadge">Версия v1.3.0</div>
+    <div class="version-badge" id="versionBadge">Версия v1.3.5</div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -678,7 +673,7 @@
   var OWNER_USERNAME = "legomocin";
 
   /* ---- версия страницы: обновляется при каждой правке ---- */
-  var APP_VERSION = "v1.3.0";
+  var APP_VERSION = "v1.3.5";
 
   function haptic(type) {
     try {
