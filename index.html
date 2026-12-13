@@ -29,22 +29,15 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  html, body { height: 100%; }
-
   body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     color: var(--text);
-    min-height: 100dvh;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 28px 16px calc(28px + env(safe-area-inset-bottom));
-    background:
+    background: #0b1220;
+    background-image:
       radial-gradient(1100px 700px at 12% -12%, #1b2a55 0%, transparent 58%),
       radial-gradient(900px 650px at 112% 108%, #14324a 0%, transparent 55%),
       radial-gradient(700px 500px at 85% -10%, #2b1e4d 0%, transparent 50%),
       linear-gradient(180deg, #0b1220 0%, #0d1526 100%);
-    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -52,6 +45,8 @@
   .app {
     width: 100%;
     max-width: 480px;
+    margin: 0 auto;
+    padding: 28px 16px calc(28px + env(safe-area-inset-bottom));
   }
 
   /* ---------- header ---------- */
@@ -89,8 +84,6 @@
     border-radius: 26px;
     padding: 22px 20px;
     box-shadow: 0 24px 70px -30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
   }
 
   fieldset { border: none; }
@@ -98,19 +91,25 @@
   .group { margin-bottom: 20px; }
   .group:last-of-type { margin-bottom: 0; }
 
-  .label-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
+  .group legend {
+    display: block;
     margin-bottom: 8px;
-  }
-
-  label, legend {
     font-size: 13px;
     font-weight: 650;
     letter-spacing: 0.02em;
     color: #c3cbe0;
+  }
+
+  legend {
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+
+  legend .opt, legend .required {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
   }
 
   .opt {
@@ -283,57 +282,6 @@
     flex: 0 0 auto;
   }
 
-  /* ---------- Telegram DM delivery ---------- */
-  function isOwnerConfigured() {
-    return /^[A-Za-z0-9_]{5,32}$/.test(OWNER_USERNAME || "");
-  }
-
-  function clip(s, n) {
-    s = String(s == null ? "" : s);
-    return s.length > n ? s.slice(0, n - 1) + "…" : s;
-  }
-
-  function buildOrderText(order) {
-    var name = [order.firstName, order.lastName].filter(Boolean).join(" ") || "не указан";
-    var text = [
-      "Новый заказ 3D",
-      "Номер: " + order.id,
-      "Имя: " + clip(name, 60),
-      "Цвет: " + order.colorName + " · " + order.colorHex,
-      "Описание: " + clip(order.description, 950)
-    ].join("\n");
-    if (order.notes) text += "\nПримечания: " + clip(order.notes, 550);
-    if (text.length > 1400) text = text.slice(0, 1390) + "…";
-    return text;
-  }
-
-  function openOrderDm() {
-    if (!lastOrder) return;
-    if (!isOwnerConfigured()) {
-      showToast("Сначала укажите @username магазина в index.html (OWNER_USERNAME).");
-      return;
-    }
-    haptic();
-    var url = "https://t.me/" + OWNER_USERNAME + "?text=" + encodeURIComponent(buildOrderText(lastOrder));
-    if (tg && typeof tg.openTelegramLink === "function") {
-      try { tg.openTelegramLink(url); return; } catch (e) {}
-    }
-    if (tg && typeof tg.openLink === "function") {
-      try { tg.openLink(url); return; } catch (e) {}
-    }
-    window.open(url, "_blank", "noopener");
-  }
-
-  function updateDmNote() {
-    if (isOwnerConfigured()) {
-      dmNote.style.color = "";
-      dmNote.textContent = "Откроется чат с владельцем — проверьте текст и нажмите Send. Все заказы будут сохраняться в его чате Telegram.";
-    } else {
-      dmNote.style.color = "#fbbf24";
-      dmNote.textContent = "Пока не настроен получатель — укажите @username магазина в index.html (OWNER_USERNAME).";
-    }
-  }
-
   /* ---------- submit ---------- */
   .submit-btn {
     width: 100%;
@@ -454,7 +402,7 @@
   }
   .summary-row:last-child { border-bottom: none; }
   .summary-row .k { font-size: 12px; color: var(--muted); padding-top: 2px; }
-  .summary-row .v { font-size: 13.5px; line-height: 1.5; word-break: break-word; }
+  .summary-row .v { font-size: 13.5px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
 
   .color-chip {
     display: inline-flex; align-items: center; gap: 8px;
@@ -505,7 +453,62 @@
     text-align: center;
   }
 
-  var lastOrder = null;
+  .version-badge {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding-top: 14px;
+    user-select: none;
+  }
+
+  .order-text {
+    margin-top: 16px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--soft-border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font: 12.5px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color: #cfd8ef;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 230px;
+    overflow-y: auto;
+    text-align: left;
+  }
+
+  .dm-secondary {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    background: none;
+    border: 1px solid var(--soft-border);
+    border-radius: 14px;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 10px;
+    cursor: pointer;
+    transition: background 0.15s ease, filter 0.15s ease;
+  }
+  .dm-secondary:hover { background: rgba(255, 255, 255, 0.07); }
+  .dm-secondary:active { transform: scale(0.99); }
+
+  .dm-reopen {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    padding: 8px 4px 0;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .dm-reopen:hover { color: var(--text); }
 
   /* ---------- toast ---------- */
   .toast {
@@ -529,10 +532,6 @@
     box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.6);
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-  /* ---------- view switching ---------- */
-  .view { display: none; }
-  .view.active { display: block; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -559,13 +558,10 @@
     </header>
 
     <!-- ===================== FORM VIEW ===================== -->
-    <div class="view active" id="formView">
+    <div id="formView">
       <form class="card" id="orderForm" novalidate>
         <fieldset class="group">
-          <div class="label-row">
-            <legend>Имя и фамилия</legend>
-            <span class="opt">необязательно</span>
-          </div>
+          <legend>Имя и фамилия <span class="opt">· необязательно</span></legend>
           <div class="two-col">
             <input class="input" type="text" id="firstName" name="firstName"
                    placeholder="Имя" autocomplete="given-name" maxlength="60"/>
@@ -575,10 +571,7 @@
         </fieldset>
 
         <fieldset class="group" id="descGroup">
-          <div class="label-row">
-            <legend>Описание заказа 3D</legend>
-            <span class="required">обязательно</span>
-          </div>
+          <legend>Описание заказа 3D <span class="required">· обязательно</span></legend>
           <textarea class="textarea" id="description" name="description"
                     placeholder="Что нужно напечатать? Модель, размеры, количество, особенности…"
                     maxlength="500" rows="4" required></textarea>
@@ -587,10 +580,7 @@
         </fieldset>
 
         <fieldset class="group" id="colorGroup">
-          <div class="label-row">
-            <legend>Желательный цвет</legend>
-            <span class="required">обязательно</span>
-          </div>
+          <legend>Желательный цвет <span class="required">· обязательно</span></legend>
           <div class="color-grid" id="colorGrid" role="radiogroup" aria-label="Цвет заказа"></div>
           <label class="custom-color" id="customColorLabel" for="customColor">
             <span class="custom-swatch-inner" id="customSwatchInner"></span>
@@ -605,10 +595,7 @@
         </fieldset>
 
         <fieldset class="group">
-          <div class="label-row">
-            <legend>Примечания</legend>
-            <span class="opt">необязательно</span>
-          </div>
+          <legend>Примечания <span class="opt">· необязательно</span></legend>
           <textarea class="textarea notes" id="notes" name="notes"
                     placeholder="Особые пожелания, сроки, вопросы к мастеру…"
                     maxlength="500" rows="3"></textarea>
@@ -619,13 +606,13 @@
           <span class="spinner" aria-hidden="true"></span>
           <span class="btn-text">Оформить заказ</span>
         </button>
-        <p class="fineprint">Данные никуда не уходят за пределы вашего браузера и Telegram — заказ сохраняется на этом устройстве, а затем отправляется в личку владельца только после вашего подтверждения.</p>
+        <p class="fineprint">Данные никуда не уходят за пределы вашего браузера: заказ копируется вам, и вы вставляете его в Telegram-личку владельца сами. История сохраняется на этом устройстве.</p>
         <p class="orders-count" id="ordersCount"></p>
       </form>
     </div>
 
     <!-- ===================== SUCCESS VIEW ===================== -->
-    <div class="view" id="successView">
+    <div id="successView" hidden>
       <div class="card success">
         <div class="check-wrap" aria-hidden="true">
           <svg viewBox="0 0 52 52" fill="none">
@@ -639,12 +626,15 @@
 
         <div class="summary" id="summary"></div>
 
-        <button class="dm-btn" id="dmBtn" type="button">Отправить заказ в личку</button>
+        <pre class="order-text" id="orderText" aria-label="Текст заказа"></pre>
+
         <p class="dm-note" id="dmNote"></p>
 
         <button class="again-btn" id="againBtn" type="button">Создать ещё один заказ</button>
       </div>
     </div>
+
+    <div class="version-badge" id="versionBadge">Версия v1.3.7</div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -666,6 +656,9 @@
      Пример: "shop_owner" -> https://t.me/shop_owner */
   var OWNER_USERNAME = "legomocin";
 
+  /* ---- версия страницы: обновляется при каждой правке ---- */
+  var APP_VERSION = "v1.3.7";
+
   function haptic(type) {
     try {
       if (tg && tg.HapticFeedback) {
@@ -675,20 +668,16 @@
     } catch (e) {}
   }
 
-  /* ---------- Telegram theme (optional) ---------- */
+  /* ---------- Telegram theme (optional) ----------
+     Не внедряем цветовую схему Telegram в страницу: мини-приложение
+     задумывалось как тёмная кастомная страница с собственной палитрой.
+     Иначе при светлой теме Telegram заголовок рисуется чёрным на тёмном фоне.
+     Тем не менее принудительно ставим фоновый цвет страницы Telegram
+     совпадающим, чтобы не было светлых полос поверх контента. */
   try {
-    var t = tg && tg.themeParams;
-    if (t) {
-      var root = document.documentElement.style;
-      if (t.bg_color) root.setProperty("--bg", t.bg_color);
-      if (t.text_color) root.setProperty("--text", t.text_color);
-      if (t.button_color) root.setProperty("--btn", t.button_color);
-      if (t.button_text_color) root.setProperty("--btn-text", t.button_text_color);
-      if (t.secondary_bg_color) {
-        root.setProperty("--soft", t.secondary_bg_color);
-      }
-      if (t.hint_color) root.setProperty("--muted", t.hint_color);
-    }
+    if (tg && typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#0b1220");
+    if (tg && typeof tg.setHeaderColor === "function") tg.setHeaderColor("#0b1220");
+    if (tg && typeof tg.setBottomBarColor === "function") tg.setBottomBarColor("#0b1220");
   } catch (e) {}
 
   /* ---------- elements ---------- */
@@ -715,11 +704,14 @@
   var colorSelectedText = document.getElementById("colorSelectedText");
   var ordersCount = document.getElementById("ordersCount");
   var againBtn = document.getElementById("againBtn");
-  var dmBtn = document.getElementById("dmBtn");
+  var orderTextEl = document.getElementById("orderText");
   var dmNote = document.getElementById("dmNote");
+  var versionBadge = document.getElementById("versionBadge");
   var toast = document.getElementById("toast");
   var orderIdEl = document.getElementById("orderId");
   var summaryEl = document.getElementById("summary");
+
+  if (versionBadge) versionBadge.textContent = "Версия " + APP_VERSION;
 
   /* ---------- prefill from Telegram (user's account) ---------- */
   try {
@@ -864,6 +856,96 @@
     toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
   }
 
+  /* ---------- Telegram DM delivery (single action) ---------- */
+  var lastOrder = null;
+
+  function isOwnerConfigured() {
+    return /^[A-Za-z0-9_]{5,32}$/.test(OWNER_USERNAME || "");
+  }
+
+  function clip(s, n) {
+    s = String(s == null ? "" : s);
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  }
+
+  function buildOrderText(order) {
+    var name = [order.firstName, order.lastName].filter(Boolean).join(" ") || "не указан";
+    var text = [
+      "Новый заказ 3D",
+      "Версия: " + APP_VERSION,
+      "Номер: " + order.id,
+      "Имя: " + clip(name, 60),
+      "Цвет: " + order.colorName + " · " + order.colorHex,
+      "Описание: " + clip(order.description, 950),
+      "Доставка: бесплатно при заказе от 4000 ₸"
+    ].join("\n");
+    if (order.notes) text += "\nПримечания: " + clip(order.notes, 550);
+    if (text.length > 1400) text = text.slice(0, 1390) + "…";
+    return text;
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      ta.style.top = "0";
+      ta.style.left = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast(ok ? "Заказ скопирован — вставьте в чат Telegram." : "Скопировать не удалось — выделите текст в рамке вручную.");
+    } catch (e) {
+      showToast("Скопировать не удалось — выделите текст в рамке вручную.");
+    }
+  }
+
+  function copyOrderText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        navigator.clipboard.writeText(text).then(function () {
+          showToast("Заказ скопирован — вставьте в чат Telegram.");
+        }, function () {
+          legacyCopy(text);
+        });
+        return;
+      } catch (e) {}
+    }
+    legacyCopy(text);
+  }
+
+  function deliverOrder(order) {
+    if (!order) return;
+    var text = buildOrderText(order);
+    copyOrderText(text);
+    if (!isOwnerConfigured()) {
+      dmNote.style.color = "#fbbf24";
+      dmNote.textContent = "Пока не настроен получатель — укажите @username магазина в index.html (OWNER_USERNAME).";
+      showToast("Сначала укажите @username магазина в index.html (OWNER_USERNAME).");
+      return;
+    }
+    var url = "https://t.me/" + OWNER_USERNAME + "?text=" + encodeURIComponent(text);
+    var opened = false;
+    if (tg && typeof tg.openTelegramLink === "function") {
+      try { tg.openTelegramLink(url); opened = true; } catch (e) {}
+    }
+    if (!opened) {
+      try { window.open(url, "_blank", "noopener"); opened = true; } catch (e) {}
+    }
+    if (opened) {
+      dmNote.style.color = "";
+      dmNote.textContent = "Чат с @" + OWNER_USERNAME + " открыт. Вставьте скопированный заказ (Ctrl+V) и отправьте ОДИН раз — Telegram не вставляет текст автоматически.";
+    } else {
+      dmNote.style.color = "#fbbf24";
+      dmNote.textContent = "Чат не открылся автоматически — откройте https://t.me/" + OWNER_USERNAME + " вручную и вставьте текст (Ctrl+V).";
+      showToast("Не удалось открыть чат — откройте https://t.me/" + OWNER_USERNAME + " вручную.");
+    }
+  }
+
   /* ---------- submit ---------- */
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -921,8 +1003,8 @@
       refreshOrdersCount();
       lastOrder = order;
       renderSuccess(order);
-      updateDmNote();
       showView("success");
+      deliverOrder(order);
       haptic("success");
 
       submitBtn.disabled = false;
@@ -939,6 +1021,7 @@
 
   function renderSuccess(order) {
     orderIdEl.textContent = order.id;
+    if (orderTextEl) orderTextEl.textContent = buildOrderText(order);
     var nameHtml = (order.firstName || order.lastName)
       ? esc([order.firstName, order.lastName].filter(Boolean).join(" "))
       : "не указан";
@@ -958,12 +1041,12 @@
   /* ---------- views ---------- */
   function showView(which) {
     if (which === "success") {
-      formView.classList.remove("active");
-      successView.classList.add("active");
+      formView.hidden = true;
+      successView.hidden = false;
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
-      successView.classList.remove("active");
-      formView.classList.add("active");
+      successView.hidden = true;
+      formView.hidden = false;
       resetForm();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -996,8 +1079,6 @@
       if (tgUser.last_name && !lastName.value) lastName.value = tgUser.last_name;
     }
   }
-
-  dmBtn.addEventListener("click", openOrderDm);
 
   againBtn.addEventListener("click", function () {
     showView("form");
