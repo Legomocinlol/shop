@@ -628,17 +628,13 @@
 
         <pre class="order-text" id="orderText" aria-label="Текст заказа"></pre>
 
-        <button class="dm-btn" id="copyBtn" type="button">Скопировать заказ</button>
         <p class="dm-note" id="dmNote"></p>
-
-        <button class="dm-secondary" id="chatBtn" type="button">Открыть чат с владельцем в Telegram</button>
-        <button class="dm-reopen" id="dmReopen" type="button" style="display:none">Открыть чат ещё раз</button>
 
         <button class="again-btn" id="againBtn" type="button">Создать ещё один заказ</button>
       </div>
     </div>
 
-    <div class="version-badge" id="versionBadge">Версия v1.3.6</div>
+    <div class="version-badge" id="versionBadge">Версия v1.3.7</div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -661,7 +657,7 @@
   var OWNER_USERNAME = "legomocin";
 
   /* ---- версия страницы: обновляется при каждой правке ---- */
-  var APP_VERSION = "v1.3.6";
+  var APP_VERSION = "v1.3.7";
 
   function haptic(type) {
     try {
@@ -709,10 +705,7 @@
   var ordersCount = document.getElementById("ordersCount");
   var againBtn = document.getElementById("againBtn");
   var orderTextEl = document.getElementById("orderText");
-  var copyBtn = document.getElementById("copyBtn");
-  var chatBtn = document.getElementById("chatBtn");
   var dmNote = document.getElementById("dmNote");
-  var dmReopen = document.getElementById("dmReopen");
   var versionBadge = document.getElementById("versionBadge");
   var toast = document.getElementById("toast");
   var orderIdEl = document.getElementById("orderId");
@@ -863,9 +856,8 @@
     toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
   }
 
-  /* ---------- Telegram DM delivery ---------- */
+  /* ---------- Telegram DM delivery (single action) ---------- */
   var lastOrder = null;
-  var dmOpened = false;
 
   function isOwnerConfigured() {
     return /^[A-Za-z0-9_]{5,32}$/.test(OWNER_USERNAME || "");
@@ -884,29 +876,12 @@
       "Номер: " + order.id,
       "Имя: " + clip(name, 60),
       "Цвет: " + order.colorName + " · " + order.colorHex,
-      "Описание: " + clip(order.description, 950)
+      "Описание: " + clip(order.description, 950),
+      "Доставка: бесплатно при заказе от 4000 ₸"
     ].join("\n");
     if (order.notes) text += "\nПримечания: " + clip(order.notes, 550);
     if (text.length > 1400) text = text.slice(0, 1390) + "…";
     return text;
-  }
-
-  function defaultDmNote() {
-    dmNote.style.color = "";
-    if (isOwnerConfigured()) {
-      dmNote.textContent = "1) Скопируйте заказ. 2) Откройте чат с @" + OWNER_USERNAME + ". 3) Вставьте текст (Ctrl+V) и отправьте.";
-    } else {
-      dmNote.style.color = "#fbbf24";
-      dmNote.textContent = "Пока не настроен получатель — укажите @username магазина в index.html (OWNER_USERNAME).";
-    }
-  }
-
-  function resetDelivery() {
-    dmOpened = false;
-    chatBtn.textContent = "Открыть чат с владельцем в Telegram";
-    chatBtn.style.filter = "";
-    dmReopen.style.display = "none";
-    defaultDmNote();
   }
 
   function legacyCopy(text) {
@@ -923,42 +898,37 @@
       ta.select();
       var ok = document.execCommand("copy");
       document.body.removeChild(ta);
-      if (ok) showToast("Заказ скопирован — вставьте в чат Telegram.");
-      else showToast("Скопировать не удалось — выделите текст в рамке вручную.");
+      showToast(ok ? "Заказ скопирован — вставьте в чат Telegram." : "Скопировать не удалось — выделите текст в рамке вручную.");
     } catch (e) {
       showToast("Скопировать не удалось — выделите текст в рамке вручную.");
     }
   }
 
-  function onCopy() {
-    if (!lastOrder) return;
-    haptic();
-    var text = buildOrderText(lastOrder);
-    var done = false;
+  function copyOrderText(text) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      navigator.clipboard.writeText(text).then(function () {
-        done = true;
-        showToast("Заказ скопирован — вставьте в чат Telegram.");
-      }, function () {
-        if (!done) legacyCopy(text);
-      });
-      return;
+      try {
+        navigator.clipboard.writeText(text).then(function () {
+          showToast("Заказ скопирован — вставьте в чат Telegram.");
+        }, function () {
+          legacyCopy(text);
+        });
+        return;
+      } catch (e) {}
     }
     legacyCopy(text);
   }
 
-  function openChat(force) {
-    if (!lastOrder) return;
+  function deliverOrder(order) {
+    if (!order) return;
+    var text = buildOrderText(order);
+    copyOrderText(text);
     if (!isOwnerConfigured()) {
+      dmNote.style.color = "#fbbf24";
+      dmNote.textContent = "Пока не настроен получатель — укажите @username магазина в index.html (OWNER_USERNAME).";
       showToast("Сначала укажите @username магазина в index.html (OWNER_USERNAME).");
       return;
     }
-    if (!force && dmOpened) {
-      showToast("Чат уже открыт — вставьте скопированный заказ и отправьте ОДИН раз.");
-      return;
-    }
-    haptic();
-    var url = "https://t.me/" + OWNER_USERNAME + "?text=" + encodeURIComponent(buildOrderText(lastOrder));
+    var url = "https://t.me/" + OWNER_USERNAME + "?text=" + encodeURIComponent(text);
     var opened = false;
     if (tg && typeof tg.openTelegramLink === "function") {
       try { tg.openTelegramLink(url); opened = true; } catch (e) {}
@@ -967,13 +937,11 @@
       try { window.open(url, "_blank", "noopener"); opened = true; } catch (e) {}
     }
     if (opened) {
-      dmOpened = true;
-      chatBtn.textContent = "Открыто — вставьте скопированный заказ";
-      chatBtn.style.filter = "brightness(0.88) saturate(0.9)";
-      dmReopen.style.display = "block";
       dmNote.style.color = "";
-      dmNote.textContent = "Открылся чат с @" + OWNER_USERNAME + ". Telegram не может вставить текст автоматически — вставьте СКОПИРОВАННЫЙ заказ и нажмите Send.";
+      dmNote.textContent = "Чат с @" + OWNER_USERNAME + " открыт. Вставьте скопированный заказ (Ctrl+V) и отправьте ОДИН раз — Telegram не вставляет текст автоматически.";
     } else {
+      dmNote.style.color = "#fbbf24";
+      dmNote.textContent = "Чат не открылся автоматически — откройте https://t.me/" + OWNER_USERNAME + " вручную и вставьте текст (Ctrl+V).";
       showToast("Не удалось открыть чат — откройте https://t.me/" + OWNER_USERNAME + " вручную.");
     }
   }
@@ -1036,6 +1004,7 @@
       lastOrder = order;
       renderSuccess(order);
       showView("success");
+      deliverOrder(order);
       haptic("success");
 
       submitBtn.disabled = false;
@@ -1053,7 +1022,6 @@
   function renderSuccess(order) {
     orderIdEl.textContent = order.id;
     if (orderTextEl) orderTextEl.textContent = buildOrderText(order);
-    resetDelivery();
     var nameHtml = (order.firstName || order.lastName)
       ? esc([order.firstName, order.lastName].filter(Boolean).join(" "))
       : "не указан";
@@ -1086,7 +1054,6 @@
 
   function resetForm() {
     lastOrder = null;
-    resetDelivery();
     form.reset();
     selectedColor = null;
     var swatches = colorGrid.querySelectorAll(".swatch");
@@ -1112,10 +1079,6 @@
       if (tgUser.last_name && !lastName.value) lastName.value = tgUser.last_name;
     }
   }
-
-  copyBtn.addEventListener("click", onCopy);
-  chatBtn.addEventListener("click", function () { openChat(false); });
-  dmReopen.addEventListener("click", function () { openChat(true); });
 
   againBtn.addEventListener("click", function () {
     showView("form");
