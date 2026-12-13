@@ -463,6 +463,39 @@
     user-select: none;
   }
 
+  .order-text {
+    margin-top: 16px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--soft-border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font: 12.5px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color: #cfd8ef;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 230px;
+    overflow-y: auto;
+    text-align: left;
+  }
+
+  .dm-secondary {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    background: none;
+    border: 1px solid var(--soft-border);
+    border-radius: 14px;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 10px;
+    cursor: pointer;
+    transition: background 0.15s ease, filter 0.15s ease;
+  }
+  .dm-secondary:hover { background: rgba(255, 255, 255, 0.07); }
+  .dm-secondary:active { transform: scale(0.99); }
+
   .dm-reopen {
     background: none;
     border: none;
@@ -590,7 +623,7 @@
           <span class="spinner" aria-hidden="true"></span>
           <span class="btn-text">Оформить заказ</span>
         </button>
-        <p class="fineprint">Данные никуда не уходят за пределы вашего браузера и Telegram — заказ сохраняется на этом устройстве, а затем отправляется в личку владельца только после вашего подтверждения.</p>
+        <p class="fineprint">Данные никуда не уходят за пределы вашего браузера: заказ копируется вам, и вы вставляете его в Telegram-личку владельца сами. История сохраняется на этом устройстве.</p>
         <p class="orders-count" id="ordersCount"></p>
       </form>
     </div>
@@ -610,15 +643,19 @@
 
         <div class="summary" id="summary"></div>
 
-        <button class="dm-btn" id="dmBtn" type="button">Отправить заказ в личку</button>
+        <pre class="order-text" id="orderText" aria-label="Текст заказа"></pre>
+
+        <button class="dm-btn" id="copyBtn" type="button">Скопировать заказ</button>
         <p class="dm-note" id="dmNote"></p>
+
+        <button class="dm-secondary" id="chatBtn" type="button">Открыть чат с владельцем в Telegram</button>
         <button class="dm-reopen" id="dmReopen" type="button" style="display:none">Открыть чат ещё раз</button>
 
         <button class="again-btn" id="againBtn" type="button">Создать ещё один заказ</button>
       </div>
     </div>
 
-    <div class="version-badge" id="versionBadge">Версия v1.2.0</div>
+    <div class="version-badge" id="versionBadge">Версия v1.3.0</div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -641,7 +678,7 @@
   var OWNER_USERNAME = "legomocin";
 
   /* ---- версия страницы: обновляется при каждой правке ---- */
-  var APP_VERSION = "v1.2.0";
+  var APP_VERSION = "v1.3.0";
 
   function haptic(type) {
     try {
@@ -692,7 +729,9 @@
   var colorSelectedText = document.getElementById("colorSelectedText");
   var ordersCount = document.getElementById("ordersCount");
   var againBtn = document.getElementById("againBtn");
-  var dmBtn = document.getElementById("dmBtn");
+  var orderTextEl = document.getElementById("orderText");
+  var copyBtn = document.getElementById("copyBtn");
+  var chatBtn = document.getElementById("chatBtn");
   var dmNote = document.getElementById("dmNote");
   var dmReopen = document.getElementById("dmReopen");
   var versionBadge = document.getElementById("versionBadge");
@@ -873,14 +912,70 @@
     return text;
   }
 
-  function openOrderDm(force) {
+  function defaultDmNote() {
+    dmNote.style.color = "";
+    if (isOwnerConfigured()) {
+      dmNote.textContent = "1) Скопируйте заказ. 2) Откройте чат с @" + OWNER_USERNAME + ". 3) Вставьте текст (Ctrl+V) и отправьте.";
+    } else {
+      dmNote.style.color = "#fbbf24";
+      dmNote.textContent = "Пока не настроен получатель — укажите @username магазина в index.html (OWNER_USERNAME).";
+    }
+  }
+
+  function resetDelivery() {
+    dmOpened = false;
+    chatBtn.textContent = "Открыть чат с владельцем в Telegram";
+    chatBtn.style.filter = "";
+    dmReopen.style.display = "none";
+    defaultDmNote();
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      ta.style.top = "0";
+      ta.style.left = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) showToast("Заказ скопирован — вставьте в чат Telegram.");
+      else showToast("Скопировать не удалось — выделите текст в рамке вручную.");
+    } catch (e) {
+      showToast("Скопировать не удалось — выделите текст в рамке вручную.");
+    }
+  }
+
+  function onCopy() {
+    if (!lastOrder) return;
+    haptic();
+    var text = buildOrderText(lastOrder);
+    var done = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(function () {
+        done = true;
+        showToast("Заказ скопирован — вставьте в чат Telegram.");
+      }, function () {
+        if (!done) legacyCopy(text);
+      });
+      return;
+    }
+    legacyCopy(text);
+  }
+
+  function openChat(force) {
     if (!lastOrder) return;
     if (!isOwnerConfigured()) {
       showToast("Сначала укажите @username магазина в index.html (OWNER_USERNAME).");
       return;
     }
     if (!force && dmOpened) {
-      showToast("Чат уже открыт — отправьте заказ ОДИН раз. Повторные нажатия создают дубли.");
+      showToast("Чат уже открыт — вставьте скопированный заказ и отправьте ОДИН раз.");
       return;
     }
     haptic();
@@ -894,26 +989,13 @@
     }
     if (opened) {
       dmOpened = true;
-      dmBtn.textContent = "Открыто · проверьте чат Telegram";
-      dmBtn.style.filter = "brightness(0.88) saturate(0.9)";
+      chatBtn.textContent = "Открыто — вставьте скопированный заказ";
+      chatBtn.style.filter = "brightness(0.88) saturate(0.9)";
       dmReopen.style.display = "block";
-      updateDmNote();
+      dmNote.style.color = "";
+      dmNote.textContent = "Открылся чат с @" + OWNER_USERNAME + ". Telegram не может вставить текст автоматически — вставьте СКОПИРОВАННЫЙ заказ и нажмите Send.";
     } else {
       showToast("Не удалось открыть чат — откройте https://t.me/" + OWNER_USERNAME + " вручную.");
-    }
-  }
-
-  function updateDmNote() {
-    if (!isOwnerConfigured()) {
-      dmNote.style.color = "#fbbf24";
-      dmNote.textContent = "Пока не настроен получатель — укажите @username магазина в index.html (OWNER_USERNAME).";
-      return;
-    }
-    dmNote.style.color = "";
-    if (dmOpened) {
-      dmNote.textContent = "Открылся чат с владельцем — проверьте текст и нажмите Send ОДИН раз. Все заказы сохраняются в его чате Telegram.";
-    } else {
-      dmNote.textContent = "Откроется чат с владельцем — проверьте текст и нажмите Send. Отправка не автоматическая: Telegram не шлёт сообщения без вашего согласия.";
     }
   }
 
@@ -974,7 +1056,6 @@
       refreshOrdersCount();
       lastOrder = order;
       renderSuccess(order);
-      updateDmNote();
       showView("success");
       haptic("success");
 
@@ -992,6 +1073,8 @@
 
   function renderSuccess(order) {
     orderIdEl.textContent = order.id;
+    if (orderTextEl) orderTextEl.textContent = buildOrderText(order);
+    resetDelivery();
     var nameHtml = (order.firstName || order.lastName)
       ? esc([order.firstName, order.lastName].filter(Boolean).join(" "))
       : "не указан";
@@ -1024,10 +1107,7 @@
 
   function resetForm() {
     lastOrder = null;
-    dmOpened = false;
-    dmBtn.textContent = "Отправить заказ в личку";
-    dmBtn.style.filter = "";
-    dmReopen.style.display = "none";
+    resetDelivery();
     form.reset();
     selectedColor = null;
     var swatches = colorGrid.querySelectorAll(".swatch");
@@ -1045,7 +1125,6 @@
     colorGroup.classList.remove("invalid");
     onDescInput();
     onNotesInput();
-    updateDmNote();
     /* keep Telegram-prefilled name if present */
     var tgUser = null;
     try { tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user; } catch (e) {}
@@ -1055,8 +1134,9 @@
     }
   }
 
-  dmBtn.addEventListener("click", function () { openOrderDm(false); });
-  dmReopen.addEventListener("click", function () { openOrderDm(true); });
+  copyBtn.addEventListener("click", onCopy);
+  chatBtn.addEventListener("click", function () { openChat(false); });
+  dmReopen.addEventListener("click", function () { openChat(true); });
 
   againBtn.addEventListener("click", function () {
     showView("form");
