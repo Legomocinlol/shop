@@ -634,7 +634,7 @@
       </div>
     </div>
 
-    <div class="version-badge" id="versionBadge">Версия v1.3.8</div>
+    <div class="version-badge" id="versionBadge">Версия v1.3.7</div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -657,7 +657,7 @@
   var OWNER_USERNAME = "legomocin";
 
   /* ---- версия страницы: обновляется при каждой правке ---- */
-  var APP_VERSION = "v1.3.8";
+  var APP_VERSION = "v1.3.7";
 
   function haptic(type) {
     try {
@@ -856,9 +856,8 @@
     toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
   }
 
-  /* ---------- Telegram DM delivery ---------- */
+  /* ---------- Telegram DM delivery (single action) ---------- */
   var lastOrder = null;
-  var successRendered = false;
 
   function isOwnerConfigured() {
     return /^[A-Za-z0-9_]{5,32}$/.test(OWNER_USERNAME || "");
@@ -919,55 +918,32 @@
     legacyCopy(text);
   }
 
-  function setSubmitIdle() {
-    submitBtn.disabled = false;
-    submitBtn.classList.remove("loading");
-    submitBtn.querySelector(".btn-text").textContent = "Оформить заказ";
-  }
-
-  function showFallbackNote(order) {
-    dmNote.style.color = "";
-    if (isOwnerConfigured()) {
-      dmNote.textContent = "Заказ скопирован. Откройте чат с @" + OWNER_USERNAME + " и вставьте текст (Ctrl+V) — чат не открывается автоматически. Отправьте ОДИН раз.";
-    } else {
-      dmNote.style.color = "#fbbf24";
-      dmNote.textContent = "Пока не настроен получатель — укажите @username магазина в index.html (OWNER_USERNAME).";
-    }
-  }
-
-  /**
-   * Авто-отправка заказа через официальный Telegram SDK (sendData).
-   * Работает только когда мини-приложение открывается кнопкой у бота
-   * (web_app KeyboardButton); иначе — fallback с авто-копированием.
-   */
   function deliverOrder(order) {
     if (!order) return;
     var text = buildOrderText(order);
-
-    // 1) всегда копируем — текст нужен независимо от пути доставки
     copyOrderText(text);
-
-    // 2) успех-экран показывается всегда — пользователь видит подтверждение
-    successRendered = true;
-    renderSuccess(order);
-    showView("success");
-    setSubmitIdle();
-
-    if (tg && typeof tg.sendData === "function") {
-      // 3) официальный путь: данные уходят боту, мини-приложение закрывается.
-      //    Видим «Отправляется…» на секунду, затем закрываемся.
-      dmNote.style.color = "";
-      dmNote.textContent = "Заказ отправляется… мини-приложение закроется автоматически.";
-      setTimeout(function () {
-        if (!successRendered) return;   // пользователь вернулся к форме — не отправляем
-        try { tg.sendData(text); }
-        catch (e) { showFallbackNote(order); }
-      }, 1500);
+    if (!isOwnerConfigured()) {
+      dmNote.style.color = "#fbbf24";
+      dmNote.textContent = "Пока не настроен получатель — укажите @username магазина в index.html (OWNER_USERNAME).";
+      showToast("Сначала укажите @username магазина в index.html (OWNER_USERNAME).");
       return;
     }
-
-    // 4) fallback (прямая ссылка / браузер): авто-отправки нет
-    showFallbackNote(order);
+    var url = "https://t.me/" + OWNER_USERNAME + "?text=" + encodeURIComponent(text);
+    var opened = false;
+    if (tg && typeof tg.openTelegramLink === "function") {
+      try { tg.openTelegramLink(url); opened = true; } catch (e) {}
+    }
+    if (!opened) {
+      try { window.open(url, "_blank", "noopener"); opened = true; } catch (e) {}
+    }
+    if (opened) {
+      dmNote.style.color = "";
+      dmNote.textContent = "Чат с @" + OWNER_USERNAME + " открыт. Вставьте скопированный заказ (Ctrl+V) и отправьте ОДИН раз — Telegram не вставляет текст автоматически.";
+    } else {
+      dmNote.style.color = "#fbbf24";
+      dmNote.textContent = "Чат не открылся автоматически — откройте https://t.me/" + OWNER_USERNAME + " вручную и вставьте текст (Ctrl+V).";
+      showToast("Не удалось открыть чат — откройте https://t.me/" + OWNER_USERNAME + " вручную.");
+    }
   }
 
   /* ---------- submit ---------- */
@@ -1026,8 +1002,14 @@
       saveOrder(order);
       refreshOrdersCount();
       lastOrder = order;
-      haptic("success");
+      renderSuccess(order);
+      showView("success");
       deliverOrder(order);
+      haptic("success");
+
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("loading");
+      submitBtn.querySelector(".btn-text").textContent = "Оформить заказ";
     }, 620);
   });
 
@@ -1072,7 +1054,6 @@
 
   function resetForm() {
     lastOrder = null;
-    successRendered = false;
     form.reset();
     selectedColor = null;
     var swatches = colorGrid.querySelectorAll(".swatch");
